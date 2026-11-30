@@ -350,7 +350,7 @@ main <- function() {
     q = sprintf("'%s' in parents and name = '%s' and mimeType = 'application/vnd.google-apps.folder'", subfolder$id[1], "Processed Method Validations"),
     shared_drive = "SWEL Lab"
   )
-  drive_upload(media = temp_file, path = subfolder2$id[1], name = paste0(file_name, " Processed"))
+  drive_upload(media = temp_file, path = subfolder2$id[1], name = paste0("Processed ", file_name))
   
   
   #store data in tracking sheet
