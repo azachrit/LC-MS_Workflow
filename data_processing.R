@@ -241,8 +241,6 @@ check_btwn_limits <- function(concentration_df, LOD, LOQ, default) {
       TRUE ~ as.character(col)
     )
   })
-  rownames(result) <- rownames(concentration_df)
-  result
 }
 
 main <- function() {
@@ -301,9 +299,12 @@ main <- function() {
   maximal_1 <- as.data.frame(t(results$maximal_blank))
   rownames(maximal_1) <- "Maximal Blank 1"
   
-  export_df <- check_limit(blank_sub_df_1, LOD, "<LoD")
-  LOQ_flags <- check_btwn_limits(blank_sub_df_1, LOD, LOQ, "<LoQ")
-  #LOQ_LOD_df <- 
+  LOD_mask_df <- check_limit(blank_sub_df_1, LOD, "<LoD")
+  LOQ_flag <- "<LoQ"
+  LOQ_mask_df <- check_btwn_limits(blank_sub_df_1, LOD, LOQ, LOQ_flag)
+  LOQ_LOD_df <- LOD_mask_df
+  LOQ_LOD_df[which(LOQ_flag_df == LOQ_flag, arr.ind = TRUE)] <- LOQ_flag
+  
   
   ##########################################################
   #### CALCULATIONS DONE, NOW WRITE DATA TO EXCEL SHEET ####
@@ -390,10 +391,10 @@ main <- function() {
   # Layout: order on the sheet, with number format per table
   tables <- list(
     list(key = "native",     df = head(QAQC_res$native_df, -1), title = "Native Peak Areas",       fmt = "0.00",   flag = FALSE, gap = 0),
-    list(key = "native_pct", df = QAQC_res$native_pct_exp,      title = NULL,                      fmt = "0", colNames = FALSE,
+    list(key = "native_pct", df = QAQC_res$native_pct_exp,      title = NULL,                      fmt = "0.", colNames = FALSE,
          flags = list(list(mask = out_of_range(QAQC_res$native_pct_exp), style = orange))),
     list(key = "istd",       df = head(QAQC_res$ISTD_df, -1),   title = "ISTD Peak Areas",         fmt = "0.00", flag = FALSE, gap = 0),
-    list(key = "istd_pct",   df = QAQC_res$ISTD_pct_exp,        title = NULL,                      fmt = "0", colNames = FALSE,
+    list(key = "istd_pct",   df = QAQC_res$ISTD_pct_exp,        title = NULL,                      fmt = "0.", colNames = FALSE,
          flags = list(list(mask = out_of_range(QAQC_res$ISTD_pct_exp), style = orange))),
     list(key = "rr",         df = QAQC_res$RR_df,               title = "Relative Response",       fmt = "0.00", flag = FALSE, gap = 1),
     list(key = "conc",       df = QAQC_res$conc_df,             title = "Measured Conc. (ng/mL)",  fmt = "0.00", flag = FALSE, gap = 1)
@@ -431,9 +432,12 @@ main <- function() {
   tables <- list(
     list(key = "loq",    df = LOQ, title = NULL, gap = 0),
     list(key = "lod",    df = LOD, title = NULL, colNames = FALSE),
-    list(key = "export", df = export_df, title = "Concentration (ng/mL)",
-         flags = list(list(mask = LOQ_flags == "<LoQ", style = orange),
-                      list(mask = export_df == "<LoD", style = green)))
+    list(key = "LOD masked", df = LOD_mask_df, title = "Concentration (ng/mL)", gap = 2,
+         flags = list(list(mask = LOQ_mask_df == "<LoQ", style = orange),
+                      list(mask = LOD_mask_df == "<LoD", style = green))),
+    list(key = "LOD LOQ masked", df = LOQ_LOD_df, title = "Concentration (ng/mL)",
+         flags = list(list(mask = LOQ_mask_df == "<LoQ", style = orange),
+                      list(mask = LOD_mask_df == "<LoD", style = green)))
   )
   pos <- write_sheet(wb, "Limit of Quantification", tables, header_style = hs1)
   addStyle(wb, "Limit of Quantification", orange, rows = pos$loq$data_row1,
