@@ -303,7 +303,7 @@ main <- function() {
   LOQ_flag <- "<LoQ"
   LOQ_mask_df <- check_btwn_limits(blank_sub_df_1, LOD, LOQ, LOQ_flag)
   LOQ_LOD_df <- LOD_mask_df
-  LOQ_LOD_df[which(LOQ_flag_df == LOQ_flag, arr.ind = TRUE)] <- LOQ_flag
+  LOQ_LOD_df[which(LOQ_mask_df == LOQ_flag, arr.ind = TRUE)] <- LOQ_flag
   
   
   ##########################################################
