@@ -278,6 +278,7 @@ main <- function() {
   wb <- loadWorkbook(temp_file, na.convert = FALSE)
   modifyBaseFont(wb, fontName = "Times New Roman")
   options("openxlsx.numFmt" = "0.00")
+
   hs1 <- createStyle(halign = "justify", textDecoration = "Bold", fontName = "Calibri", fontColour = "black", fgFill = "#e3e1e5")
   flag_style <- createStyle(fgFill = "#fa8f8f") 
   
@@ -286,30 +287,29 @@ main <- function() {
   writeData(wb, "Condensed Data", all_data[analytes], rowNames = TRUE, headerStyle = hs1)
   writeData(wb, "Condensed Data", all_data[istds], rowNames = FALSE, startCol = num_analytes + 3, headerStyle = hs1)
 
-  addWorksheet(wb, "Peak Areas")
-  writeData(wb, "Peak Areas", slope_res$native_avg_df, rowNames = TRUE, headerStyle = hs1)
-  writeData(wb, "Peak Areas", slope_res$ISTD_avg_df, rowNames = TRUE, startCol = num_analytes + 4, headerStyle = hs1)
-  writeData(wb, "Peak Areas", slope_res$RR_df, rowNames = TRUE, startRow = num_levels + 3, headerStyle = hs1)
-  #add table names for clarity at top left of each table
-  writeData(wb, "Peak Areas", "Avg Native Peak Areas", startCol = 1, startRow = 1)
-  writeData(wb, "Peak Areas", "Avg ISTD Peak Areas", startCol = num_analytes + 4, startRow = 1)
-  writeData(wb, "Peak Areas", "Relative Reponse", startCol = 1, startRow = num_levels + 3)
+  sheet <- "Peak Areas"
+  addWorksheet(wb, sheet)
+  # Layout: order on the sheet, with number format per table
+  tables <- list(
+    list(key = "native", df = slope_res$native_avg_df, title = "Avg Native Peak Areas", fmt = "0.00",   flag = FALSE),
+    list(key = "ISTD",   df = slope_res$ISTD_avg_df,   title = "Avg ISTD Peak Areas",   fmt = "0.00", flag = FALSE),
+    list(key = "RR",     df = slope_res$RR_df,         title = "Relative Reponse",      fmt = "0.00",   flag = FALSE)
+    )
+  write_sheet(wb, sheet, tables, header_style = hs1)
   
-  addWorksheet(wb, "Variations")
-  writeData(wb, "Variations", var_res$native_var_df, headerStyle = hs1)
-  writeData(wb, "Variations", var_res$ISTD_var_df, startRow = length(rownames(var_res$native_var_df)) + 4, headerStyle = hs1)
-  writeData(wb, "Variations", accuracy_df, startRow = length(rownames(var_res$native_var_df)) + length(rownames(var_res$ISTD_var_df)) + 7, headerStyle = hs1)
+
+  sheet <- "Variations"
+  addWorksheet(wb, sheet)
   
-  native_rsd_coords <- which(var_res$native_var_df[3, ] > 10, arr.ind = TRUE)
-  istd_rsd_coords <- which(var_res$ISTD_var_df[3, ] > 10, arr.ind = TRUE)
-  if (nrow(native_rsd_coords) > 0) {
-    addStyle(wb, "Variations", style = flag_style, 
-             rows = 4, cols = native_rsd_coords[, "col"] + 1, gridExpand = FALSE, stack = TRUE)
-  }
-  if (nrow(istd_rsd_coords) > 0) {
-    addStyle(wb, "Variations", style = flag_style, 
-             rows = length(rownames(var_res$native_var_df)) + 7, cols = istd_rsd_coords[, "col"] + 1, gridExpand = FALSE, stack = TRUE)
-  }
+  # Layout: order on the sheet, with number format per table
+  tables <- list(
+    list(key = "native",     df = var_res$native_var_df, title = "1 ng/ml Native", fmt = "0.00", rowNames = FALSE,
+         flags = list(list(mask = var_res$native_var_df[3, -1] > 10, style = flag_style))),
+    list(key = "ISTD",       df = var_res$ISTD_var_df,      title = "1 ng/ml ISTD", fmt = "0.00", rowNames = FALSE,
+         flags = list(list(mask = var_res$ISTD_var_df[3, -1] > 10, style = flag_style))),
+    list(key = "accuracy",   df = accuracy_df,   title = "Accuracy",         fmt = "0.00", rowNames = FALSE, flag = FALSE)
+    )
+  write_sheet(wb, sheet, tables, start_row = 1, flag_row = 2, header_style = hs1)
   
   addWorksheet(wb, "Conc Calcs")
   writeData(wb, "Conc Calcs", conc_df, rowNames = TRUE, headerStyle = hs1)
@@ -351,7 +351,6 @@ main <- function() {
     shared_drive = "SWEL Lab"
   )
   drive_upload(media = temp_file, path = subfolder2$id[1], name = paste0("Processed ", file_name))
-  
   
   #store data in tracking sheet
   #tracking_sheet <- drive_find(pattern = "Method Validation Metric Tracking", shared_drive = "SWEL Lab")

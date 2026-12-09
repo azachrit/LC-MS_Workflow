@@ -4,7 +4,7 @@
 ## Purpose: clean input and create shared, global variables
 ## Author: Alicia Melotik
 ## Date Created: 11/12/2025
-## Date Modified: 11/18/2026
+## Date Modified: 12/9/2026
 ## ---------------------------------------------------------
 
 library(openxlsx)    #https://www.rdocumentation.org/packages/openxlsx/versions/4.2.8.1
@@ -195,5 +195,58 @@ get_shared_vars <- function(all_data, sorted=TRUE) {
     istd_cols     = istd_cols,
     mapping       = mapping
   ))
+}
+
+################################################
+### Functions for formatting output in Excel ###
+################################################
+
+`%||%` <- function(a, b) if (is.null(a)) b else a
+
+out_of_range <- function(x, lo = 70, hi = 130) x < lo | x > hi
+
+outer_range <- function(x, lo = 40, hi = 160) x < lo | x > hi
+
+# Helper: write one table with a title above it, return where the next one can start
+write_block <- function(wb, sheet, df, title, start_row, rowNames = TRUE,
+                        colNames = TRUE, header_style = NULL, gap = 1) {
+  writeData(wb, sheet, df, startRow = start_row, rowNames = rowNames,
+            colNames = colNames, headerStyle = header_style)
+  if (!(is.null(title))) writeData(wb, sheet, title, startRow = start_row, startCol = 1)
+  
+  last_row <- start_row + nrow(df) + as.integer(colNames) - 1
+  list(
+    first_row  = start_row,
+    last_row   = last_row,
+    data_row1  = start_row + as.integer(colNames),
+    next_row   = last_row + 1 + gap
+  )
+}
+
+# Helper: highlight out-of-range cells in a block
+flag_cells <- function(wb, sheet, mask, pos, style, flag_row, col_offset = 1) {
+  idx <- which(mask, arr.ind = TRUE) #which drops NAs
+  if (nrow(idx) == 0) return(invisible())
+  addStyle(wb, sheet, style = style,
+           rows = pos$data_row1 + idx[, "row"] + flag_row - 1,
+           cols = idx[, "col"] + col_offset,          # +1 because rownames occupy column 1
+           gridExpand = FALSE, stack = TRUE)
+}
+
+# Helper: write blocks of data to current sheet from list of dfs
+write_sheet <- function(wb, sheet, tables, start_row = 1, flag_row = 0, header_style = NULL) {
+  old <- options("openxlsx.numFmt"); on.exit(options(old))
+  pos <- list(); row <- start_row
+  for (t in tables) {
+    options("openxlsx.numFmt" = t$fmt %||% "0.00")
+    pos[[t$key]] <- write_block(wb, sheet, t$df, t$title, row,
+                                rowNames   = t$rowNames %||% TRUE,
+                                colNames   = t$colNames %||% TRUE,
+                                header_style = header_style,
+                                gap        = t$gap %||% 1)
+    for (f in t$flags) flag_cells(wb, sheet, f$mask, pos[[t$key]], f$style, flag_row)
+    row <- pos[[t$key]]$next_row
+  }
+  invisible(pos)
 }
 
