@@ -5,7 +5,7 @@
 ##              calculations, formatting, and output
 ## Author: Alicia Melotik
 ## Date Created: 11/3/2025
-## Date Modified: 12/9/2026
+## Date Modified: 11/23/2026
 ## ---------------------------------------------------------
 
 # NOTE ON LINEARITY:
@@ -350,10 +350,35 @@ main <- function() {
     q = sprintf("'%s' in parents and name = '%s' and mimeType = 'application/vnd.google-apps.folder'", subfolder$id[1], "Processed Method Validations"),
     shared_drive = "SWEL Lab"
   )
-  drive_upload(media = temp_file, path = subfolder2$id[1], name = paste0("Processed ", file_name))
   
-  #store data in tracking sheet
-  #tracking_sheet <- drive_find(pattern = "Method Validation Metric Tracking", shared_drive = "SWEL Lab")
+  processed_name <- paste0("Processed ", file_name)
+  drive_upload(media = temp_file, path = subfolder2$id[1], name = processed_name)
+  
+  #####################################
+  ### upload data to tracking sheet ###
+  #####################################
+  tracking_file_name <- "Tracking Sheet Draft.xlsx"
+  tracking_file <- drive_get(path = tracking_file_name, shared_drive = sd_meta)
+  if (nrow(tracking_file) == 0) {
+    message("Tracking Sheet not found in Drive. Please check the name and try again.")
+    next
+  }
+  
+  temp_tracking <- tempfile(fileext = ".xlsx")
+  on.exit(unlink(temp_tracking), add = TRUE)
+  drive_download(as_id(tracking_file$id[1]), path = temp_tracking, overwrite = TRUE)
+  
+  tracking_wb <- loadWorkbook(temp_tracking, na.convert = FALSE)
+  tracking_df <- readWorkbook(temp_tracking, sheet = 1)
+  
+  user <- drive_user()
+  new_data <- data.frame("File.Name" = processed_name, "Method.Val" = processed_name, "Analyst.Name" = user$displayName, "Analyst.Email" = user$emailAddress, "Date" = Sys.Date())
+  tracking_df <- rbind(tracking_df, new_data)
+  
+  writeData(tracking_wb, 1, tracking_df)
+  
+  saveWorkbook(tracking_wb, temp_tracking, overwrite = TRUE)
+  drive_update(file = as_id(tracking_file$id[1]), media = temp_tracking)
 }
 
 main()
