@@ -5,7 +5,7 @@
 ##              calculations, formatting, and output
 ## Author: Alicia Melotik
 ## Date Created: 11/3/2025
-## Date Modified: 11/23/2026
+## Date Modified: 12/9/2026
 ## ---------------------------------------------------------
 
 # NOTE ON LINEARITY:
